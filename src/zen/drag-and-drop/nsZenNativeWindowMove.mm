@@ -17,12 +17,19 @@ nsresult StartNativeWindowMoveCocoa(nsIWidget* aWidget) {
   NSWindow* window =
       static_cast<NSWindow*>(aWidget->GetNativeData(NS_NATIVE_WINDOW));
   NS_ENSURE_TRUE(window, NS_ERROR_FAILURE);
+  // shortcut: performWindowDragWithEvent: is 10.11+, so native window moves
+  // are unavailable on 10.9/10.10; add a manual move loop if users need it.
+  if (![window respondsToSelector:@selector(performWindowDragWithEvent:)]) {
+    return NS_ERROR_NOT_IMPLEMENTED;
+  }
 
   // performWindowDragWithEvent: needs a left-button event to start the
   // WindowServer drag session. The triggering mousedown happened in a
   // content process, so synthesize an equivalent event at the current
   // mouse location.
-  NSPoint location = [window convertPointFromScreen:[NSEvent mouseLocation]];
+  NSPoint location =
+      [window convertRectFromScreen:{[NSEvent mouseLocation], NSZeroSize}]
+          .origin;
   NSEvent* event =
       [NSEvent mouseEventWithType:NSEventTypeLeftMouseDragged
                          location:location

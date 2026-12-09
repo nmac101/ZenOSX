@@ -1,16 +1,16 @@
 diff --git a/widget/cocoa/VibrancyManager.mm b/widget/cocoa/VibrancyManager.mm
-index 5df70a63afb235d2db11712276bb63f756222a0f..a2865aa2748433cbfd956ae46d197200fbbcfadd 100644
+index 44d9f36e2c..939a01f721 100644
 --- a/widget/cocoa/VibrancyManager.mm
 +++ b/widget/cocoa/VibrancyManager.mm
-@@ -11,6 +11,7 @@
- 
+@@ -12,6 +12,7 @@
  #include "nsCocoaWindow.h"
+ #include "SDKDeclarations.h"
  #include "mozilla/StaticPrefs_widget.h"
 +#include "mozilla/StaticPrefs_zen.h"
  
  using namespace mozilla;
  
-@@ -29,6 +30,9 @@ static NSVisualEffectState VisualEffectStateForVibrancyType(
+@@ -39,6 +40,9 @@ static NSVisualEffectState VisualEffectStateForVibrancyType(
      case VibrancyType::Sidebar:
        break;
    }
@@ -20,7 +20,7 @@ index 5df70a63afb235d2db11712276bb63f756222a0f..a2865aa2748433cbfd956ae46d197200
    return NSVisualEffectStateFollowsWindowActiveState;
  }
  
-@@ -36,7 +40,23 @@ static NSVisualEffectMaterial VisualEffectMaterialForVibrancyType(
+@@ -46,7 +50,23 @@ static NSVisualEffectMaterial VisualEffectMaterialForVibrancyType(
      VibrancyType aType) {
    switch (aType) {
      case VibrancyType::Sidebar:
@@ -45,19 +45,3 @@ index 5df70a63afb235d2db11712276bb63f756222a0f..a2865aa2748433cbfd956ae46d197200
      case VibrancyType::Titlebar:
        return NSVisualEffectMaterialTitlebar;
    }
-@@ -76,6 +96,7 @@ - (NSView*)hitTest:(NSPoint)aPoint {
- 
- - (void)prefChanged {
-   self.blendingMode = VisualEffectBlendingModeForVibrancyType(mType);
-+  self.material = VisualEffectMaterialForVibrancyType(mType);
- }
- @end
- 
-@@ -86,6 +107,7 @@ static void PrefChanged(const char* aPref, void* aClosure) {
- static constexpr nsLiteralCString kObservedPrefs[] = {
-     "widget.macos.sidebar-blend-mode.behind-window"_ns,
-     "widget.macos.titlebar-blend-mode.behind-window"_ns,
-+    "zen.widget.macos.window-material"_ns,
- };
- 
- VibrancyManager::VibrancyManager(const nsCocoaWindow& aCoordinateConverter,

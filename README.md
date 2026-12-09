@@ -12,6 +12,18 @@
 [![Crowdin](https://badges.crowdin.net/zen-browser/localized.svg)](https://crowdin.com/project/zen-browser)
 [![Zen Release builds](https://github.com/zen-browser/desktop/actions/workflows/build.yml/badge.svg?branch=stable)](https://github.com/zen-browser/desktop/actions/workflows/build.yml)
 
+> [!IMPORTANT]
+> **ZenOSX** is an unofficial port of Zen Browser 1.21.14b to legacy macOS (10.9+, x86_64),
+> built on the [Momiji](https://github.com/aobaharuki2005/momiji-web-browser) engine
+> (`aobaharuki2005/firefox` tag `v153.8.0esr-mj`) instead of stock Firefox.
+> It is not affiliated with Zen or Momiji. Everything below is Zen's upstream README.
+>
+> - `npm run download` clones the Momiji engine into `engine/` (`scripts/fetch-momiji.sh`).
+> - `npm run import` applies Zen's `src/` on top; the patches were refreshed to apply cleanly to Momiji.
+> - `configs/macos/mozconfig` carries Momiji's legacy toolchain settings (x86_64, ld64 `-ld_classic`, Momiji's custom Rust 1.90).
+> - Builds run on GitHub Actions (`.github/workflows/build-legacy-macos.yml`, manual trigger). The 10.9-10.11
+>   zip has MacPorts legacy-support linked in as a libSystem shim, like Momiji's.
+
 Zen is a firefox-based browser with the aim of pushing your productivity to a new level!
 
 <div flex="true">

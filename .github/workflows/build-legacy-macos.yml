@@ -1,0 +1,150 @@
+# Builds ZenOSX (Zen Browser on the Momiji engine) for macOS 10.9+.
+# Based on Momiji's .github/workflows/build-momiji.yml (v153.8.0esr-mj).
+name: Build ZenOSX (legacy macOS)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ZenOSX x86_64
+    runs-on: macos-26 # arm64, cross-compiles to x86_64
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore sccache cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/Library/Caches/Mozilla.sccache
+          key: ${{ runner.os }}-zenosx-sccache-${{ github.run_id }}
+          restore-keys: ${{ runner.os }}-zenosx-sccache-
+
+      - name: Restore mozbuild toolchains
+        id: restore-mozbuild
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.mozbuild
+          key: ${{ runner.os }}-zenosx-mozbuild-${{ hashFiles('scripts/fetch-momiji.sh') }}
+
+      - name: Fetch Momiji engine
+        run: npm ci && npm run download
+
+      - name: Import Zen into the engine
+        run: |
+          npm run surfer -- ci --brand release --display-version "$(jq -r .brands.release.release.displayVersion surfer.json)"
+          # buildMode=dev keeps surfer from overriding configs/macos/mozconfig's
+          # optimize flags and from adding --enable-rust-simd.
+          npm run surfer -- set buildMode dev
+          SURFER_COMPAT=x86_64 npm run import
+
+      - name: Bootstrap build deps
+        run: |
+          if [ ! -d "$HOME/.mozbuild/clang" ]; then
+            cd engine
+            python3 ./mach --no-interactive bootstrap --application-choice=browser --exclude macos-sdk
+            mkdir -p ~/tmp_toolchains
+            for d in node sccache cbindgen clang sysroot-wasm32-wasi; do
+              [ -d "$HOME/.mozbuild/$d" ] && mv "$HOME/.mozbuild/$d" ~/tmp_toolchains/
+            done
+            rm -rf "$HOME/.mozbuild"
+            mv ~/tmp_toolchains "$HOME/.mozbuild"
+          fi
+          brew install nasm
+
+      - name: Save mozbuild toolchains
+        if: steps.restore-mozbuild.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.mozbuild
+          key: ${{ runner.os }}-zenosx-mozbuild-${{ hashFiles('scripts/fetch-momiji.sh') }}
+
+      - name: Install Momiji's custom Rust toolchain
+        run: |
+          RUST_VERSION=1.90.0
+          if [ ! -d "$HOME/.rustup/toolchains/${RUST_VERSION}-custom-aarch64" ]; then
+            curl -LO "https://github.com/aobaharuki2005/rust/releases/download/${RUST_VERSION}-custom/${RUST_VERSION}-custom-aarch64.zip"
+            mkdir -p ~/.rustup/toolchains
+            unzip -q "${RUST_VERSION}-custom-aarch64.zip" -d ~/.rustup/toolchains
+          fi
+          "$HOME/.rustup/toolchains/${RUST_VERSION}-custom-aarch64/bin/rustc" --version
+
+      - name: Build
+        env:
+          SURFER_COMPAT: x86_64
+          SURFER_PLATFORM: darwin
+        run: |
+          ulimit -n 4096
+          npm run build
+
+      - name: Save sccache cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/Library/Caches/Mozilla.sccache
+          key: ${{ runner.os }}-zenosx-sccache-${{ github.run_id }}
+
+      - name: Package
+        run: |
+          "$HOME/.mozbuild/sccache/sccache" --stop-server || true
+          cd engine && python3 ./mach package
+
+      - name: Polyfill for macOS 10.9-10.11 and zip
+        run: |
+          set -ex
+          DMG=$(ls engine/obj-*/dist/*.mac.dmg | head -1)
+          hdiutil attach -noverify -nobrowse -mountpoint /tmp/zenmnt "$DMG"
+          cp -R /tmp/zenmnt/*.app /tmp/
+          hdiutil detach /tmp/zenmnt
+          APP=$(ls -d /tmp/*.app | head -1)
+          NAME=$(basename "$APP" .app)
+          VERSION=$(cat engine/browser/config/version_display.txt)
+
+          (cd /tmp && zip -qry "ZenOSX-${VERSION}_macOS10.12-10.14.zip" "$NAME.app")
+
+          # 10.9-10.11 lack libSystem symbols (e.g. CCRandomGenerateBytes);
+          # Momiji ships MacPorts legacy-support as a libSystem shim.
+          git clone --depth 1 --recursive https://github.com/macports/macports-legacy-support /tmp/mls
+          (cd /tmp/mls &&
+            CC="clang --target=x86_64-apple-macos10.7" \
+            CXX="clang++ --target=x86_64-apple-macos10.7" \
+            CFLAGS="-Os -D_MACPORTS_LEGACY_ALLOW_INSECURE_CCRANDOM=1" \
+            CXXFLAGS="-Os -D_MACPORTS_LEGACY_ALLOW_INSECURE_CCRANDOM=1" \
+            LDFLAGS="--target=x86_64-apple-macos10.7" \
+            make syslib)
+          cp /tmp/mls/lib/libMacportsLegacySystem.B.dylib "$APP/Contents/MacOS/"
+          for lib in XUL libmozavutil.dylib libgkcodecs.dylib libmozglue.dylib; do
+            install_name_tool -change /usr/lib/libSystem.B.dylib \
+              @executable_path/libMacportsLegacySystem.B.dylib "$APP/Contents/MacOS/$lib"
+          done
+          (cd /tmp && zip -qry "ZenOSX-${VERSION}_macOS10.9-10.11.zip" "$NAME.app")
+
+      - name: Upload macOS 10.9-10.11 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZenOSX-macOS10.9-10.11
+          path: /tmp/*10.9-10.11.zip
+          if-no-files-found: error
+
+      - name: Upload macOS 10.12-10.14 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZenOSX-macOS10.12-10.14
+          path: /tmp/*10.12-10.14.zip
+          if-no-files-found: error
