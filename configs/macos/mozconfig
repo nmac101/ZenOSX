@@ -1,0 +1,53 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# ZenOSX: legacy macOS (10.9+) build on top of the Momiji engine.
+# Mirrors Momiji's .github/workflows/build-momiji.conf.sh (v153.8.0esr-mj).
+# Intended to run on an arm64 GitHub macos-26 runner cross-compiling to x86_64.
+
+unset MOZ_STDCXX_COMPAT
+
+ac_add_options --target=x86_64-apple-darwin
+# Momiji's tested floor; 10.9-10.11 additionally need the
+# libMacportsLegacySystem polyfill applied after packaging (see CI workflow).
+export MACOSX_DEPLOYMENT_TARGET=10.7
+
+ac_add_options --with-macos-sdk="$(xcrun --sdk macosx --show-sdk-path)"
+ac_add_options --enable-linker=ld64
+
+export MOZ_DEBUG_FLAGS="-fdebug-default-version=2 -gdwarf-2 -gfull"
+export NODEJS="$HOME/.mozbuild/node/bin/node"
+
+# Momiji's patched Rust toolchain (libstd usable on old macOS).
+export RUST_BIN_PATH="$HOME/.rustup/toolchains/1.90.0-custom-aarch64/bin"
+export RUSTC="$RUST_BIN_PATH/rustc"
+export CARGO="$RUST_BIN_PATH/cargo"
+export CBINDGEN="$HOME/.mozbuild/cbindgen/cbindgen"
+
+export CC="$HOME/.mozbuild/clang/bin/clang"
+export CXX="$HOME/.mozbuild/clang/bin/clang++"
+
+# Pre-2010 Macs (Core 2) are common on 10.9.
+export CFLAGS="-march=core2"
+export CXXFLAGS=$CFLAGS
+export RUSTFLAGS="-C target-cpu=core2 -C link-arg=-ld_classic"
+export LDFLAGS="-headerpad_max_install_names -ld_classic"
+
+ac_add_options --disable-crashreporter
+ac_add_options --disable-tests
+ac_add_options --disable-dmd
+ac_add_options --disable-geckodriver
+ac_add_options --disable-profiling
+ac_add_options --disable-updater
+# Momiji: the sandbox breaks video playback on old OS X.
+ac_add_options --disable-sandbox
+ac_add_options --enable-eme=widevine
+
+if test -x "$HOME/.mozbuild/sccache/sccache"; then
+  ac_add_options --with-ccache="$HOME/.mozbuild/sccache/sccache"
+fi
+
+ac_add_options --disable-debug
+ac_add_options --enable-optimize="-Os -w"
+export RUSTC_OPT_LEVEL="s"
