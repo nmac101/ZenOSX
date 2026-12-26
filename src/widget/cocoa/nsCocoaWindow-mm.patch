@@ -1,0 +1,80 @@
+diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
+--- a/widget/cocoa/nsCocoaWindow.mm
++++ b/widget/cocoa/nsCocoaWindow.mm
+@@ -7475,6 +7475,10 @@
+     mWindow.appearance = appearance;
+   }
+   }
++  if ([mWindow isKindOfClass:[ToolbarWindow class]]) {
++    [(ToolbarWindow*)mWindow
++        setHasDarkWindowButtons:aScheme == Some(ColorScheme::Dark)];
++  }
+   NS_OBJC_END_TRY_IGNORE_BLOCK;
+ }
+ 
+@@ -8985,6 +8989,10 @@
+ - (void)_maskCorners:(NSUInteger)aFlags clipRect:(NSRect)aRect;
+ @end
+ 
++@interface NSWindow (PrivateKeyAppearance)
++- (BOOL)_hasKeyAppearance;
++@end
++
+ @implementation ToolbarWindow
+ 
+ - (id)initWithContentRect:(NSRect)aChildViewRect
+@@ -9313,6 +9321,54 @@
+   return mWindowButtonsRect;
+ }
+ 
++// Before Yosemite, zen.widget.mac.mono-window-controls is implemented by having
++// AppKit draw its own inactive (gray) window buttons until they are hovered.
++- (BOOL)wantsMonoWindowButtons {
++  return !mWindowButtonsHovered && !nsCocoaFeatures::OnYosemiteOrLater() &&
++         Preferences::GetBool("zen.widget.mac.mono-window-controls", false);
++}
++
++- (BOOL)_hasKeyAppearance {
++  return [super _hasKeyAppearance] && ![self wantsMonoWindowButtons];
++}
++
++- (void)updateWindowButtons {
++  // The gray buttons only come in a light variant, so dim them in dark mode.
++  CGFloat alpha =
++      mHasDarkWindowButtons && [self wantsMonoWindowButtons] ? 0.5 : 1.0;
++  for (NSWindowButton button : {NSWindowCloseButton, NSWindowMiniaturizeButton,
++                                NSWindowZoomButton}) {
++    NSButton* view = [self standardWindowButton:button];
++    view.alphaValue = alpha;
++    view.needsDisplay = YES;
++  }
++}
++
++- (void)setWindowButtonsHovered:(BOOL)aHovered {
++  if (mWindowButtonsHovered != aHovered) {
++    mWindowButtonsHovered = aHovered;
++    [self updateWindowButtons];
++  }
++}
++
++- (void)setHasDarkWindowButtons:(BOOL)aDark {
++  if (mHasDarkWindowButtons != aDark) {
++    mHasDarkWindowButtons = aDark;
++    [self updateWindowButtons];
++  }
++}
++
++- (void)mouseMoved:(NSEvent*)aEvent {
++  [self setWindowButtonsHovered:NSPointInRect(aEvent.locationInWindow,
++                                              mWindowButtonsRect)];
++  [super mouseMoved:aEvent];
++}
++
++- (void)mouseExited:(NSEvent*)aEvent {
++  [self setWindowButtonsHovered:NO];
++  [super mouseExited:aEvent];
++}
++
+ // Returning YES here makes the setShowsToolbarButton method work even though
+ // the window doesn't contain an NSToolbar.
+ - (BOOL)_hasToolbar {

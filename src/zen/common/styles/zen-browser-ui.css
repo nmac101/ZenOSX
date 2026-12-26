@@ -218,7 +218,7 @@ body,
   }
 
   /* stylelint-disable-next-line media-query-no-invalid */
-  @media -moz-pref("zen.widget.mac.mono-window-controls") {
+  @media -moz-pref("zen.widget.mac.mono-window-controls") and (-moz-mac-yosemite-theme) {
     :root:not([window-modal-open="true"]) .titlebar-buttonbox-container {
       color: var(--toolbox-textcolor);
 

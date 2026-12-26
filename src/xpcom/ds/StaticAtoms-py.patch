@@ -1,0 +1,12 @@
+diff --git a/xpcom/ds/StaticAtoms.py b/xpcom/ds/StaticAtoms.py
+index aaf3710710..6e9c345974 100644
+--- a/xpcom/ds/StaticAtoms.py
++++ b/xpcom/ds/StaticAtoms.py
+@@ -2323,6 +2323,7 @@ STATIC_ATOMS = [
+     Atom("_moz_windows_accent_color_in_tabs", "-moz-windows-accent-color-in-tabs"),
+     Atom("_moz_windows_mica", "-moz-windows-mica"),
+     Atom("_moz_windows_mica_popups", "-moz-windows-mica-popups"),
++    Atom("_moz_mac_yosemite_theme", "-moz-mac-yosemite-theme"),
+     Atom("_moz_mac_big_sur_theme", "-moz-mac-big-sur-theme"),
+     Atom("_moz_mac_tahoe_theme", "-moz-mac-tahoe-theme"),
+     Atom("_moz_mac_rtl", "-moz-mac-rtl"),

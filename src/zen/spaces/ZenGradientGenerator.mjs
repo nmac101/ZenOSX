@@ -1249,7 +1249,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     return (
       this.isMica ||
       window.matchMedia(
-        '(-moz-platform: macos) or ((-moz-platform: linux) and -moz-pref("zen.widget.linux.transparency"))'
+        '((-moz-platform: macos) and (-moz-mac-yosemite-theme)) or ((-moz-platform: linux) and -moz-pref("zen.widget.linux.transparency"))'
       ).matches
     );
   }

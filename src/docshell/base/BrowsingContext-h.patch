@@ -1,18 +1,19 @@
 diff --git a/docshell/base/BrowsingContext.h b/docshell/base/BrowsingContext.h
-index 57d221eb45..5cff5895c7 100644
+index 57d221eb45..382516c73e 100644
 --- a/docshell/base/BrowsingContext.h
 +++ b/docshell/base/BrowsingContext.h
-@@ -265,6 +265,9 @@ struct EmbedderColorSchemes {
+@@ -262,6 +262,10 @@ struct EmbedderColorSchemes {
+         {.mCanSet = CanSet::Unrestricted})                                     \
+   /* See nsIRequest for possible flags. */                                     \
+   FIELD(DefaultLoadFlags, uint32_t, {.mCanSet = CanSet::Custom})               \
++  FIELD(ZenBoostsData, nscolor, {.mCanSet = CanSet::Unrestricted})             \
++  FIELD(ZenBoostsComplementaryRotation, float,                                 \
++        {.mCanSet = CanSet::Unrestricted})                                     \
++  FIELD(IsZenBoostsInverted, bool, {.mCanSet = CanSet::Unrestricted})          \
    /* Signals that session history is enabled for this browsing context tree.   \
     * This is only ever set to true on the top BC, so consumers need to get     \
     * the value from the top BC! */                                             \
-+  FIELD(ZenBoostsData, nscolor)                                               \
-+  FIELD(ZenBoostsComplementaryRotation, float)                                \
-+  FIELD(IsZenBoostsInverted, bool)                                            \
-   FIELD(HasSessionHistory, bool, {.mCanSet = CanSet::Unrestricted})            \
-   FIELD(UseErrorPages, bool,                                                   \
-         {.mCanSet = CanSet::EmbedderOnly, .mDefault = [] { return true; }})    \
-@@ -729,6 +732,11 @@ class BrowsingContext : public nsILoadContext,
+@@ -729,6 +733,11 @@ class BrowsingContext : public nsILoadContext,
  
    bool FullscreenAllowed() const;
  
@@ -24,23 +25,13 @@ index 57d221eb45..5cff5895c7 100644
    float FullZoom() const { return GetFullZoom(); }
    float TextZoom() const { return GetTextZoom(); }
  
-@@ -1352,6 +1360,19 @@ class BrowsingContext : public nsILoadContext,
+@@ -1352,6 +1361,9 @@ class BrowsingContext : public nsILoadContext,
    void DidSet(FieldIndex<I>, T&& aOldValue) {}
  
    void DidSet(FieldIndex<IDX_SessionStoreEpoch>, uint32_t aOldValue);
 +  void DidSet(FieldIndex<IDX_ZenBoostsData>, nscolor aOldValue);
 +  void DidSet(FieldIndex<IDX_ZenBoostsComplementaryRotation>, float aOldValue);
 +  void DidSet(FieldIndex<IDX_IsZenBoostsInverted>, bool aOldValue);
-+  bool CanSet(FieldIndex<IDX_ZenBoostsData>, const nscolor&, ContentParent*) {
-+    return true;
-+  }
-+  bool CanSet(FieldIndex<IDX_ZenBoostsComplementaryRotation>, const float&,
-+              ContentParent*) {
-+    return true;
-+  }
-+  bool CanSet(FieldIndex<IDX_IsZenBoostsInverted>, const bool&, ContentParent*) {
-+    return true;
-+  }
  
    // Ensure that opener is in the same BrowsingContextGroup.
    bool CanSet(FieldIndex<IDX_OpenerId>, const uint64_t& aValue,

@@ -1,0 +1,20 @@
+diff --git a/widget/cocoa/nsCocoaWindow.h b/widget/cocoa/nsCocoaWindow.h
+--- a/widget/cocoa/nsCocoaWindow.h
++++ b/widget/cocoa/nsCocoaWindow.h
+@@ -205,6 +205,8 @@
+   CGFloat mMenuBarHeight;
+   NSRect mWindowButtonsRect;
+   NSRect mFullScreenButtonRect;
++  BOOL mWindowButtonsHovered;
++  BOOL mHasDarkWindowButtons;
+ }
+ - (void)setUnifiedToolbarHeight:(CGFloat)aHeight;
+ - (CGFloat)unifiedToolbarHeight;
+@@ -218,6 +220,7 @@
+ - (NSPoint)fullScreenButtonPositionWithDefaultPosition:
+     (NSPoint)aDefaultPosition;
+ - (NSRect)windowButtonsRect;
++- (void)setHasDarkWindowButtons:(BOOL)aDark;
+ - (void)windowMainStateChanged;
+ @end
+ 

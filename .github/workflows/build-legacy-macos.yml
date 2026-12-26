@@ -53,6 +53,8 @@ jobs:
           # optimize flags and from adding --enable-rust-simd.
           npm run surfer -- set buildMode dev
           SURFER_COMPAT=x86_64 npm run import
+          # Fluent blanks every string in the window if Zen's .ftl files are missing.
+          python3 scripts/copy_language_pack.py en-US
 
       - name: Bootstrap build deps
         run: |

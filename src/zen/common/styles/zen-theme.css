@@ -296,7 +296,8 @@
 #main-window[windowtype="navigator:browser"]:not([chromehidden~='toolbar']) {
   min-height: 495px !important;
 
-  @media (-moz-windows-mica) or (-moz-platform: macos) or ((-moz-platform: linux) and
+  /* Before Yosemite there is no vibrancy and the native titlebar shows through. */
+  @media (-moz-windows-mica) or ((-moz-platform: macos) and (-moz-mac-yosemite-theme)) or ((-moz-platform: linux) and
         -moz-pref('zen.widget.linux.transparency')) {
     background: transparent;
     --zen-themed-toolbar-bg-transparent: transparent;

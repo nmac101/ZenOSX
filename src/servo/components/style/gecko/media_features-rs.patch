@@ -1,5 +1,5 @@
 diff --git a/servo/components/style/gecko/media_features.rs b/servo/components/style/gecko/media_features.rs
-index 4524fd263d791ccf4da1cd0476f3ecc7a02253aa..f5d120748f3d4156c6544fffc10d4f6140ef80ae 100644
+index 4524fd263d..f3ed5349f4 100644
 --- a/servo/components/style/gecko/media_features.rs
 +++ b/servo/components/style/gecko/media_features.rs
 @@ -16,6 +16,9 @@ use crate::values::computed::{CSSPixelLength, Context, Ratio, Resolution};
@@ -31,7 +31,7 @@ index 4524fd263d791ccf4da1cd0476f3ecc7a02253aa..f5d120748f3d4156c6544fffc10d4f61
  /// nsPresContext::MediaFeatureValuesChanged is called when the value that
  /// would be returned by the evaluator function could change.
 -pub static MEDIA_FEATURES: [QueryFeatureDescription; 60] = [
-+pub static MEDIA_FEATURES: [QueryFeatureDescription; 61] = [
++pub static MEDIA_FEATURES: [QueryFeatureDescription; 62] = [
 +    feature!(
 +        atom!("-moz-bool-pref"),
 +        AllowsRanges::No,
@@ -41,3 +41,11 @@ index 4524fd263d791ccf4da1cd0476f3ecc7a02253aa..f5d120748f3d4156c6544fffc10d4f61
      feature!(
          atom!("width"),
          AllowsRanges::Yes,
+@@ -933,6 +949,7 @@ pub static MEDIA_FEATURES: [QueryFeatureDescription; 60] = [
+         FeatureFlags::CHROME_AND_UA_ONLY,
+     ),
+     lnf_int_feature!(atom!("-moz-menubar-drag"), MenuBarDrag),
++    lnf_int_feature!(atom!("-moz-mac-yosemite-theme"), MacYosemiteTheme),
+     lnf_int_feature!(atom!("-moz-mac-big-sur-theme"), MacBigSurTheme),
+     lnf_int_feature!(atom!("-moz-mac-tahoe-theme"), MacTahoeTheme),
+     feature!(
